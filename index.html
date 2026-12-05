@@ -1,0 +1,410 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Inventario</title>
+<meta name="theme-color" content="#F5F7F4" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#111513" media="(prefers-color-scheme: dark)">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Inventario">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700&display=swap">
+<style>
+:root{
+  color-scheme:light;
+  --bg:#F5F7F4; --surface:#FFFFFF; --ink:#1D2924; --muted:#62716A; --line:#DFE5E0; --field:#EDF1EE;
+  --accent:#2C6B4E; --accent-ink:#FFFFFF; --warn:#B3412F;
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    color-scheme:dark;
+    --bg:#111513; --surface:#181E1B; --ink:#E7EEE9; --muted:#8FA098; --line:#27302C; --field:#212A26;
+    --accent:#7CC49E; --accent-ink:#0F1A14; --warn:#E8806D;
+  }
+}
+:root[data-theme="dark"]{
+  color-scheme:dark;
+  --bg:#111513; --surface:#181E1B; --ink:#E7EEE9; --muted:#8FA098; --line:#27302C; --field:#212A26;
+  --accent:#7CC49E; --accent-ink:#0F1A14; --warn:#E8806D;
+}
+*,*::before,*::after{box-sizing:border-box}
+html,body{height:100%;margin:0}
+body{display:flex;flex-direction:column;height:100dvh;overflow:hidden;background:var(--bg);color:var(--ink);
+  font:16px/1.45 "Figtree",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+  -webkit-text-size-adjust:100%;-webkit-tap-highlight-color:transparent;-webkit-touch-callout:none;
+  touch-action:manipulation;-webkit-user-select:none;user-select:none;overscroll-behavior:none}
+input,select{-webkit-user-select:text;user-select:text}
+input,select,button{font:inherit;color:var(--ink)}
+
+.top{flex:none;background:var(--surface);border-bottom:1px solid var(--line);padding:calc(env(safe-area-inset-top,0px) + 12px) 16px 10px}
+h1{font-size:20px;font-weight:700;letter-spacing:-.01em;margin:0 0 10px}
+input[type=search],input[type=text],select{background:var(--field);border:1px solid transparent;border-radius:10px;padding:10px 12px;font-size:17px;min-width:0;font-variant-numeric:tabular-nums}
+#q{width:100%;padding:11px 14px;font-size:16px;border-radius:12px}
+::placeholder{color:var(--muted);opacity:.7}
+button{font-size:14px;font-weight:600;padding:9px 14px;border-radius:10px;border:1px solid var(--line);background:var(--surface);cursor:pointer;transition:opacity .1s,transform .1s}
+button:active{opacity:.65;transform:scale(.98)}
+button.primary{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
+button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+
+.meta{display:flex;flex-wrap:wrap;gap:0 14px;margin-top:8px;font-size:13px;color:var(--muted)}
+.count{font-size:13px;color:var(--muted)}
+.count:empty{display:none}
+
+#scroll{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;padding:0 16px 24px}
+#scroll>#lista{max-width:720px;margin:0 auto}
+
+.row{padding:18px 0 18px 13px;border-bottom:1px solid var(--line);border-left:3px solid transparent}
+.row.lleno{border-left-color:var(--accent)}
+.row[hidden]{display:none}
+.name{display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:17px;font-weight:600;margin-bottom:12px}
+.del{padding:2px 10px;font-size:18px;line-height:1.2}
+.grid{display:flex;flex-wrap:wrap;gap:12px 14px;align-items:flex-end}
+.f{display:flex;flex-direction:column;gap:4px}
+.f label,legend{font-size:12.5px;color:var(--muted);font-weight:500}
+.u{width:84px}.v{width:112px}
+
+.tgl{display:inline-flex;align-items:center;gap:8px;padding:11px 14px}
+.tgl::before{content:"";width:10px;height:10px;border-radius:50%;background:var(--line)}
+.tgl.on{border-color:var(--accent);background:color-mix(in srgb,var(--accent) 14%,var(--surface))}
+.tgl.on::before{background:var(--accent)}
+
+.envbox{flex-basis:100%;display:flex;flex-wrap:wrap;gap:14px 24px;background:var(--field);border-radius:12px;padding:12px 14px}
+.envbox[hidden]{display:none}
+.envbox select{background:var(--surface)}
+fieldset{border:0;margin:0;padding:0;min-width:0}
+legend{padding:0;margin-bottom:6px}
+.chk{display:flex;gap:6px;flex-wrap:wrap}
+.chk label{position:relative;display:inline-flex;gap:6px;align-items:baseline;padding:8px 12px;border:1px solid var(--line);background:var(--surface);border-radius:999px;font-size:14px;color:var(--ink);cursor:pointer}
+.chk label i{font-style:normal;font-size:12px;color:var(--muted)}
+.chk input{position:absolute;inset:0;width:100%;height:100%;margin:0;opacity:0;cursor:pointer}
+.chk label:has(input:checked){background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
+.chk label:has(input:checked) i{color:inherit;opacity:.8}
+.chk label:has(input:focus-visible){outline:2px solid var(--accent);outline-offset:2px}
+
+.net{display:flex;flex-wrap:wrap;align-items:baseline;gap:2px 12px;margin-top:14px;font-size:14px;color:var(--muted)}
+.net:empty{display:none}
+.net .nl{font-weight:500}
+.net b{font-size:24px;font-weight:700;color:var(--accent);font-variant-numeric:tabular-nums}
+.net .nk{font-size:15px;font-variant-numeric:tabular-nums}
+.net small{flex-basis:100%;font-size:13px}
+.net .neg{flex-basis:100%;color:var(--warn);font-size:13px;font-weight:600}
+
+.bar{flex:none;display:flex;gap:10px;background:var(--surface);border-top:1px solid var(--line);padding:10px 16px calc(env(safe-area-inset-bottom,0px) + 10px)}
+.bar button{flex:1;padding:13px 10px;font-size:15px;border-radius:12px}
+
+#modal,.sheet{position:fixed;inset:0;background:rgba(10,15,12,.5);display:flex;align-items:flex-end;justify-content:center;z-index:20}
+#modal[hidden],.sheet[hidden]{display:none}
+.box{background:var(--surface);color:var(--ink);width:100%;max-width:560px;max-height:88%;overflow:auto;
+  border-radius:20px 20px 0 0;padding:22px 20px calc(env(safe-area-inset-bottom,0px) + 20px);animation:sube .2s ease-out}
+@keyframes sube{from{transform:translateY(24px);opacity:0}to{transform:none;opacity:1}}
+@media (prefers-reduced-motion: reduce){.box{animation:none}button{transition:none}}
+.box label.t{display:block;font-size:13px;color:var(--muted);margin-bottom:6px}
+.box input[type=text]{width:100%}
+.mbtns{display:flex;flex-direction:column;gap:8px;margin-top:16px}
+.mbtns button{padding:13px;font-size:15px;border-radius:12px}
+.danger{border-color:var(--warn);color:var(--warn)}
+</style>
+</head>
+<body>
+<header class="top">
+  <h1>Inventario</h1>
+  <input id="q" type="search" placeholder="Buscar producto" autocomplete="off">
+  <div class="meta"><span class="count" id="count"></span><span class="count" id="totpan"></span><span class="count" id="ult"></span></div>
+</header>
+
+<main id="scroll"><div id="lista"></div></main>
+
+<nav class="bar">
+  <button id="btnNuevo" type="button">Agregar producto</button>
+  <button id="btnAcc" class="primary" type="button">Guardar / Reiniciar</button>
+</nav>
+
+<div id="sheetAdd" class="sheet" hidden><div class="box">
+  <label class="t" for="nuevo">Nombre del producto</label>
+  <input id="nuevo" type="text" autocomplete="off">
+  <div class="mbtns"><button id="btnAdd" class="primary" type="button">Agregar</button><button id="cancelAdd" type="button">Cancelar</button></div>
+</div></div>
+
+<div id="modal" hidden><div class="box"><div id="mt"></div><div id="mb" class="mbtns"></div></div></div>
+
+<script>
+const BASE = ["Acai banana","Acai frutos rojos","Aceite de ajonjolí","Aceite de girasol","Aceite de oliva","Aceitunas negras","Aceitunas verdes","Achiote","Aguacate","Ají","Ají deshidratado","Ají peruano","Ajo confitado","Ajonjolí blanco","Ajonjolí negro","Albahaca","Alcachofa en lata","Almendra","Almendras laminadas","Apio","Arándano","Arándanos porcionados","Arándanos sin porcionar","Arroz","Arroz Botán","Atún rojo","Avellana","Avellanada","Avena entera","Avena molida","Axion","Azúcar","Azúcar blanca","Balsámico preparado","Banano","BBQ","Bicarbonato","Blue cheese","Bolón de verde","Burrata","Camarín","Camote","Camote porcionado","Canela","Canela en rama","Caramelizada","Carne de cerdo","Cebolla blanca","Cebolla colorada","Cebolla en polvo","Cebolla perla","Champiñones","Cheddar","Chicharrón","Chipotle","Chipotle en lata","Chipotle frasco","Chorizo (evento)","Cilantro","Cítrico","Coco rallado","Cocoa amargo","Col","Col morada","Comino","Comino en polvo","Crema de leche","Crema de maní","Crema de pistacho","Crumble","Cúrcuma","Edamame","Edamame pelado y cocinado","Esencia de vainilla","Flor de sal","Frutilla","Garbanzo crocante","Garbanzo crocante de limón","Garbanzo en lata","Glaseado de mila","Granola frutos rojos","Hamburguesa","Harina de almendras","Harina Pan","Harina Pan amarilla","Harina sin gluten","Holandesa","Huevo","Hummus","Jamón de pierna ahumado","Jengibre","Kale","Labne","Laurel","Leche almendra","Leche condensada","Leche deslactozada","Lechuga crespa","Lechuga criolla","Lechuga romana","Lenteja","Limón","Lomo","Lomo sanduche","Maicena","Mama quinoa bicolor","Maní","Maní salado","Manteca de cerdo","Mantequilla","Mantequilla de almendras","Manzana roja","Manzana verde","Masa arepa","Masa de verde","Masa galleta","Mayo pesto","Mayo salmón","Mermelada de tocino","Miel de eucalipto","Miel de maple","Mitsukan","Mora porcionada","Mortadela sanduchera","Mostaza","Mostaza en grano","Mozzarella","Naranja","Negrito","Nibs de cacao","Orégano","Orégano en polvo","Pan banano","Pan mila","Pan pita","Pancakes","Panela","Papa","Papa ceciliana","Papa cocinada","Paprika","Pasta de tomate","Pasta marcada","Pecanas","Pepas de girasol","Pepas de zambo","Pepinillo prodamar","Perejil","Pesto","Pickles","Pimienta de olor","Pimienta en polvo","Pimienta negra","Pimienta negra badia","Pimienta negra molida","Pimiento verde","Piña","Piña porcionada","Pistacho","Pollo 200","Pollo 75","Pollo congelado","Polvo de hornear","Pomodoro","Pomodoro (tomate enlatado)","Ponzu","Prosciutto","Pull pork","Queso azul","Queso búfala","Queso crema","Queso feta","Queso fresco","Queso grana padano","Queso gruyère","Quinua","Quinua (la original)","Quinua crocante","Rábano","Romero","Sal","Sal común de mesa","Sal de ajo","Sal gruesa","Sal prieta","Salsa alcachofa","Salsa césar","Salsa chipotle","Salsa de queso","Salsa de tomate","Salsa inglesa","Salsa pimienta","Semilla de amapola","Semillas","Sriracha","Stevia en polvo","Tabasco","Tocino ahumado","Tomate","Tomate cherry","Tomate cherry confitado","Tomillo","Tortilla de verde","Tortilla Mexicali","Vainilla","Verde pelado","Vinagre","Vinagre balsámico","Vinagre de arroz","Vinagre de manzana","Wafle de camote","Wafle normal","Yogurt griego"];
+
+const EXTRA = ["Cebolla en polvo frasco","Polvo para hornear","Zatar","Frambuesa","Mora","Zanahoria","Salmón","Lomo cowboy","Ajo pelado","Pan semilla","Pan pretzel","Pan ciabatta","Pan croissant","Pan masa madre","Pan bagel","Pan english muffin","Pan scarchata","Pan crotones","Dip alcachofa","Pimienta","Pancakes Navidad","Pasta 200 gr","Wafle","Camarón","Granapadano","Feta","Fresco búfala","Fresco"];
+const TARA = { G:{e:230,t:70}, M:{e:120,t:50}, P:{e:60,t:30} };
+const NOM = { G:"Grande", M:"Mediano", P:"Pequeño" };
+const MEDIDAS = { g:["Gramo",1], kg:["Kilo",1000], lb:["Libra",453.59237], l:["Litro",1000], ml:["Mililitro",1] };
+const KEY = "inventario_v1";
+
+let S = {}, CUSTOM = [];
+try {
+  const d = JSON.parse(localStorage.getItem(KEY) || "{}");
+  S = d.S || {}; CUSTOM = d.CUSTOM || [];
+} catch (e) {}
+function guardar(){ try { localStorage.setItem(KEY, JSON.stringify({S, CUSTOM})); } catch (e) {} }
+
+const norm = s => s.normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase();
+const esc = s => s.replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const num = s => { const n = parseFloat(String(s).replace(",", ".")); return isNaN(n) ? null : n; };
+const fmt = n => (Math.round(n*100)/100).toString();
+const kg = g => (g/1000).toFixed(3);
+const enteros = m => m === "g" || m === "ml";
+function mask(val, m){
+  const dig = String(val).replace(/\D/g, "").replace(/^0+/, "");
+  if (!dig) return "";
+  const p = dig.padStart(4, "0");
+  return enteros(m) ? p : p.slice(0, -3) + "." + p.slice(-3);
+}
+
+function items(){
+  const all = [...new Set([...BASE, ...EXTRA, ...CUSTOM])];
+  return all.sort((a,b) => a.localeCompare(b, "es"));
+}
+
+function panHTML(nombre, d){
+  const esCustom = CUSTOM.includes(nombre) && !BASE.includes(nombre) && !EXTRA.includes(nombre);
+  return `<div class="row" data-n="${esc(nombre)}" data-b="${esc(norm(nombre))}" data-pan="1">
+    <div class="name"><span>${esc(nombre)}</span>${esCustom ? '<button class="del" type="button" data-del="1" title="Quitar">×</button>' : ""}</div>
+    <div class="grid">
+      <div class="f"><label>Fundas</label><input class="u" data-f="fu" type="text" inputmode="numeric" value="${esc(d.fu||"")}"></div>
+      <div class="f"><label>Panes por funda</label><input class="v" data-f="pf" type="text" inputmode="numeric" value="${esc(d.pf||"")}"></div>
+    </div>
+    <div class="net"></div>
+  </div>`;
+}
+
+function filaHTML(nombre, i){
+  const d = S[nombre] || {};
+  if (/^Pan /.test(nombre)) return panHTML(nombre, d);
+  const med = d.m || "g";
+  const opts = Object.entries(MEDIDAS).map(([k,v]) => `<option value="${k}"${k===med?" selected":""}>${v[0]}</option>`).join("");
+  const chk = (grupo, k) => {
+    const on = (d[grupo] || []).includes(k) ? " checked" : "";
+    return `<label><input type="checkbox" data-g="${grupo}" value="${k}"${on}><span>${NOM[k]}</span><i>${TARA[k][grupo]} g</i></label>`;
+  };
+  const esCustom = CUSTOM.includes(nombre) && !BASE.includes(nombre) && !EXTRA.includes(nombre);
+  return `<div class="row" data-n="${esc(nombre)}" data-b="${esc(norm(nombre))}">
+    <div class="name"><span>${esc(nombre)}</span>${esCustom ? '<button class="del" type="button" data-del="1" title="Quitar">×</button>' : ""}</div>
+    <div class="grid">
+      <div class="f"><label>Cantidad</label><input class="u" data-f="u" type="text" inputmode="numeric" value="${esc(d.u||"")}"></div>
+      <div class="f"><label>Peso unitario</label><input class="v" data-f="v" type="text" inputmode="numeric" placeholder="${enteros(med) ? "0000" : "0.000"}" value="${esc(d.v||"")}"></div>
+      <div class="f"><label>Medida</label><select data-f="m">${opts}</select></div>
+      <button type="button" class="tgl${d.le==="1"?" on":""}" data-tgl="1">${d.le==="1"?"Lleva envase: Sí":"Lleva envase: No"}</button>
+      <div class="envbox"${d.le==="1"?"":" hidden"}><fieldset><legend>Envase</legend><div class="chk">${["G","M","P"].map(k=>chk("e",k)).join("")}</div></fieldset>
+      <fieldset><legend>Tapa</legend><div class="chk">${["G","M","P"].map(k=>chk("t",k)).join("")}</div></fieldset>
+      <div class="f"><label>Cant. envases</label><select data-f="n"><option value="1">1</option><option value="2"${d.n==="2"?" selected":""}>2</option></select></div></div>
+    </div>
+    <div class="net"></div>
+  </div>`;
+}
+
+function calcNeto(row){
+  const n = row.dataset.n, d = S[n] || {};
+  const out = row.querySelector(".net");
+  if (row.dataset.pan) {
+    const fu = num(d.fu || ""), pf = num(d.pf || "");
+    row.dataset.g = ""; row.dataset.p = "";
+    if (fu === null || pf === null) { out.textContent = ""; return; }
+    const tot = fu * pf;
+    row.dataset.p = tot;
+    out.innerHTML = '<span class="nl">Total</span><b>' + fmt(tot) + ' panes</b><small>' + fmt(fu) + ' fundas × ' + fmt(pf) + ' panes por funda</small>';
+    return;
+  }
+  const v = num(d.v || "");
+  const u0 = num(d.u || "");
+  const conU = u0 !== null && u0 >= 0;
+  const u = conU ? u0 : 1;
+  const eL = d.le === "1" ? (d.e||[]) : [], tL = d.le === "1" ? (d.t||[]) : [];
+  const tara = eL.reduce((a,k)=>a+TARA[k].e,0) + tL.reduce((a,k)=>a+TARA[k].t,0);
+  const m = d.m || "g";
+  const f = MEDIDAS[m][1];
+  row.dataset.g = "";
+  if (v === null) { out.textContent = tara ? "Envase + tapa: " + tara + " g" : ""; return; }
+  const dos = d.n === "2";
+  const nEnv = dos ? 2 : 1;
+  const kE = (dos && eL.length === 1) ? 2 : 1, kT = (dos && tL.length === 1) ? 2 : 1;
+  const taraT = eL.reduce((a,k)=>a+TARA[k].e,0) * kE + tL.reduce((a,k)=>a+TARA[k].t,0) * kT;
+  const total = v * f * u - taraT;
+  row.dataset.g = total;
+  let det = fmt(v * f) + " g";
+  if (conU) det = fmt(u) + " × " + det;
+  if (tara) det += " − " + fmt(taraT) + " g de envase y tapa" + (nEnv === 2 ? " (2 envases)" : "");
+  if (m === "l" || m === "ml") det += " · 1 ml = 1 g";
+  out.innerHTML = '<span class="nl">Neto</span><b>' + fmt(total) + ' g</b><span class="nk">' + kg(total) + ' kg</span><small>' + det + '</small>' + (total < 0 ? '<span class="neg">Negativo: revisa la cantidad o el envase</span>' : "");
+}
+
+function pintar(){
+  const cont = document.getElementById("lista");
+  cont.innerHTML = items().map(filaHTML).join("");
+  cont.querySelectorAll(".row").forEach(calcNeto);
+  filtrar();
+}
+
+function filtrar(){
+  const q = norm(document.getElementById("q").value.trim());
+  let vis = 0, tot = 0;
+  document.querySelectorAll(".row").forEach(r => {
+    tot++;
+    const ok = !q || r.dataset.b.includes(q);
+    r.hidden = !ok;
+    r.classList.toggle("lleno", !!(r.dataset.g || r.dataset.p));
+    if (ok) vis++;
+  });
+  let tp = 0, hayP = false;
+  document.querySelectorAll(".row[data-pan]").forEach(r => { if (r.dataset.p) { tp += parseFloat(r.dataset.p); hayP = true; } });
+  document.getElementById("totpan").textContent = hayP ? "Total de panes: " + fmt(tp) + " unidades" : "";
+  let suma = 0, con = 0;
+  document.querySelectorAll(".row:not([hidden])").forEach(r => { if (r.dataset.g) { suma += parseFloat(r.dataset.g); con++; } });
+  document.getElementById("count").textContent = "Mostrando " + vis + " de " + tot + (con ? " · Suma de lo mostrado: " + kg(suma) + " kg" : "");
+}
+
+document.getElementById("q").addEventListener("input", filtrar);
+
+const lista = document.getElementById("lista");
+function cambio(e){
+  const row = e.target.closest(".row");
+  if (!row) return;
+  const n = row.dataset.n;
+  const d = S[n] = S[n] || {};
+  const t = e.target;
+  if (t.dataset.f === "v") t.value = mask(t.value, row.querySelector("select").value);
+  if (t.dataset.f) {
+    d[t.dataset.f] = t.value;
+    if (t.dataset.f === "m") {
+      const vi = row.querySelector(".v");
+      vi.placeholder = enteros(t.value) ? "0000" : "0.000";
+      if (vi.value) { vi.value = mask(vi.value, t.value); d.v = vi.value; }
+    }
+  } else if (t.dataset.g) {
+    d[t.dataset.g] = [...row.querySelectorAll('input[data-g="'+t.dataset.g+'"]:checked')].map(x => x.value);
+  } else return;
+  guardar();
+  calcNeto(row);
+  filtrar();
+}
+lista.addEventListener("input", cambio);
+lista.addEventListener("change", cambio);
+
+lista.addEventListener("click", e => {
+  if (e.target.dataset.tgl) {
+    const row = e.target.closest(".row"), n = row.dataset.n;
+    const d = S[n] = S[n] || {};
+    d.le = d.le === "1" ? "" : "1";
+    e.target.textContent = d.le ? "Lleva envase: Sí" : "Lleva envase: No";
+    e.target.classList.toggle("on", !!d.le);
+    row.querySelector(".envbox").hidden = !d.le;
+    guardar(); calcNeto(row); filtrar();
+    return;
+  }
+  if (!e.target.dataset.del) return;
+  const n = e.target.closest(".row").dataset.n;
+  CUSTOM = CUSTOM.filter(x => x !== n);
+  delete S[n];
+  guardar(); pintar();
+});
+
+function agregar(){
+  const inp = document.getElementById("nuevo");
+  const n = inp.value.trim();
+  if (!n) return;
+  if (!items().some(x => norm(x) === norm(n))) CUSTOM.push(n);
+  inp.value = "";
+  document.getElementById("sheetAdd").hidden = true;
+  guardar();
+  document.getElementById("q").value = n;
+  pintar();
+}
+document.getElementById("btnAdd").addEventListener("click", agregar);
+document.getElementById("nuevo").addEventListener("keydown", e => { if (e.key === "Enter") agregar(); });
+
+const mEl = document.getElementById("modal"), mt = document.getElementById("mt"), mb = document.getElementById("mb");
+const GKEY = "inventario_guardados";
+const cerrar = () => { mEl.hidden = true; };
+function modal(txt, btns, ta){
+  mt.textContent = txt;
+  if (ta !== undefined) {
+    const t = document.createElement("textarea");
+    t.readOnly = true; t.value = ta; t.rows = 8; t.style.cssText = "width:100%;margin-top:8px";
+    mt.appendChild(t);
+  }
+  mb.textContent = "";
+  btns.forEach(([l, fn, c]) => {
+    const b = document.createElement("button");
+    b.type = "button"; b.textContent = l; if (c) b.className = c; b.onclick = fn;
+    mb.appendChild(b);
+  });
+  mEl.hidden = false;
+}
+const NOMACC = { g: "guardar el registro actual", r: "reiniciar y borrar todos los pesos, unidades y envases marcados" };
+function conf(a, n){
+  if (n === 1) modal("Confirmación 1 de 2: ¿seguro que quieres " + NOMACC[a] + "?" + (a === "r" ? " Esto no se puede deshacer." : ""),
+    [["Sí, continuar", () => conf(a, 2), a === "r" ? "danger" : ""], ["Cancelar", cerrar]]);
+  else modal("Confirmación 2 de 2: ¿realmente quieres " + NOMACC[a] + "?",
+    [[a === "g" ? "Sí, guardar ahora" : "Sí, reiniciar ahora", () => ejecutar(a), a === "r" ? "danger" : ""], ["Cancelar", cerrar]]);
+}
+function ultimo(){
+  try {
+    const arr = JSON.parse(localStorage.getItem(GKEY) || "[]");
+    const l = arr[arr.length - 1];
+    document.getElementById("ult").textContent = l ? "Último guardado: " + l.fecha : "";
+  } catch (e) {}
+}
+function ejecutar(a){
+  if (a === "r") {
+    S = {}; guardar(); pintar();
+    modal("Registro reiniciado.", [["Cerrar", cerrar]]);
+    return;
+  }
+  const filas = []; let suma = 0;
+  document.querySelectorAll(".row").forEach(r => {
+    if (r.dataset.g) {
+      const g = parseFloat(r.dataset.g);
+      filas.push(r.dataset.n + ": " + fmt(g) + " g (" + kg(g) + " kg)");
+      suma += g;
+    } else if (r.dataset.p) {
+      filas.push(r.dataset.n + ": " + fmt(parseFloat(r.dataset.p)) + " panes");
+    }
+  });
+  if (!filas.length) { modal("No hay pesos registrados para guardar.", [["Cerrar", cerrar]]); return; }
+  const fecha = new Date().toLocaleString("es");
+  let tpan = 0;
+  document.querySelectorAll(".row[data-pan]").forEach(r => { if (r.dataset.p) tpan += parseFloat(r.dataset.p); });
+  const texto = filas.join("\n") + (tpan ? "\nTotal de panes: " + fmt(tpan) + " unidades" : "");
+  try {
+    const arr = JSON.parse(localStorage.getItem(GKEY) || "[]");
+    arr.push({ fecha, texto, suma });
+    localStorage.setItem(GKEY, JSON.stringify(arr.slice(-30)));
+  } catch (e) {}
+  ultimo();
+  modal("Registro guardado el " + fecha + ". " + filas.length + " productos · suma " + kg(suma) + " kg.", [["Cerrar", cerrar]], texto);
+}
+document.getElementById("btnAcc").addEventListener("click", () =>
+  modal("¿Qué quieres hacer?", [["Guardar registro", () => conf("g", 1)], ["Reiniciar (borrar todo)", () => conf("r", 1), "danger"], ["Cancelar", cerrar]]));
+
+
+document.getElementById("btnNuevo").addEventListener("click", () => {
+  document.getElementById("sheetAdd").hidden = false;
+  document.getElementById("nuevo").focus();
+});
+document.getElementById("cancelAdd").addEventListener("click", () => {
+  document.getElementById("sheetAdd").hidden = true;
+  document.getElementById("nuevo").value = "";
+});
+document.getElementById("q").addEventListener("input", () => { document.getElementById("scroll").scrollTop = 0; });
+pintar();
+ultimo();
+
+if ("serviceWorker" in navigator && location.protocol.indexOf("http") === 0) {
+  window.addEventListener("load", () => navigator.serviceWorker.register("sw.js").catch(() => {}));
+}
+</script>
+</body>
+</html>
